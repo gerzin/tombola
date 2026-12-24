@@ -4,10 +4,13 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { GameIcon } from '@/components/ui/game-icon/game-icon';
+import { LanguageSelector } from '@/components/ui/language-selector/language-selector';
 import { LeaveDialog } from '@/components/ui/leave-dialog/leave-dialog';
 import { useGameGuard } from '@/lib/game-guard';
+import { useLanguage } from '@/lib/i18n/use-language';
 
 const Nav = () => {
+    const { t } = useLanguage();
     const pathname = usePathname();
     const router = useRouter();
     const { inProgress, pendingHref, setPendingHref } = useGameGuard();
@@ -45,15 +48,18 @@ const Nav = () => {
                     Tombola
                 </Link>
 
-                {pathname !== '/' && (
-                    <Link
-                        href="/"
-                        onNavigate={handleHomeNavigate}
-                        className="rounded-full border border-white/15 px-4 py-1.5 text-sm font-medium text-white/80 transition-colors hover:border-gold/60 hover:text-gold-light"
-                    >
-                        ← Indietro
-                    </Link>
-                )}
+                <div className="flex items-center gap-2">
+                    <LanguageSelector />
+                    {pathname !== '/' && (
+                        <Link
+                            href="/"
+                            onNavigate={handleHomeNavigate}
+                            className="rounded-full border border-white/15 px-4 py-1.5 text-sm font-medium text-white/80 transition-colors hover:border-gold/60 hover:text-gold-light"
+                        >
+                            ← {t.nav.back}
+                        </Link>
+                    )}
+                </div>
             </div>
 
             <LeaveDialog

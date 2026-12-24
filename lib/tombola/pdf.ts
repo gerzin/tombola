@@ -1,5 +1,6 @@
 import { PDFDocument, PDFFont, PDFPage, PageSizes, StandardFonts, rgb } from 'pdf-lib';
 import { boardToGrid } from './boards';
+import type { Texts } from '../i18n/it';
 import type { Board } from './types';
 
 export type Mode = 'cards' | 'sheets';
@@ -24,9 +25,17 @@ const SHEET_MARGIN = 6;
 // Width-to-height ratio of a sheet card; keeps it clearly wider than tall.
 const SHEET_CARD_ASPECT = 1.8;
 
-export function cardLabel(mode: Mode, text: string, unit: number, board: number): string {
+export function cardLabel(
+    mode: Mode,
+    text: string,
+    unit: number,
+    board: number,
+    names: Texts['pdf']
+): string {
     const number =
-        mode === 'sheets' ? `Foglio ${unit + 1} · Cartella ${board + 1}` : `Cartella ${unit + 1}`;
+        mode === 'sheets'
+            ? `${names.sheet} ${unit + 1} · ${names.card} ${board + 1}`
+            : `${names.card} ${unit + 1}`;
     return [text.trim(), number].filter(Boolean).join(' · ');
 }
 
@@ -115,13 +124,14 @@ function drawCard(
 export async function buildBoardsPdf(
     mode: Mode,
     text: string,
-    units: Unit[]
+    units: Unit[],
+    names: Texts['pdf']
 ): Promise<Uint8Array<ArrayBuffer>> {
     const cleanText = toWinAnsi(text).slice(0, TEXT_MAX_LENGTH);
     const entries = units.flatMap((unit, u) =>
         unit.map((board, b) => ({
             board,
-            label: toWinAnsi(cardLabel(mode, cleanText, u, b)),
+            label: toWinAnsi(cardLabel(mode, cleanText, u, b, names)),
         }))
     );
 

@@ -1,11 +1,12 @@
 import Image from 'next/image';
 import { assetPath } from '@/lib/asset-path';
+import { useLanguage } from '@/lib/i18n/use-language';
 
 export type SmorfiaType = 'neapolitan' | 'sicilian';
 
-const OPTIONS: { value: SmorfiaType; label: string; src: string }[] = [
-    { value: 'neapolitan', label: 'Napoletana', src: '/naples.png' },
-    { value: 'sicilian', label: 'Siciliana', src: '/sicily.svg' },
+const OPTIONS: { value: SmorfiaType; src: string }[] = [
+    { value: 'neapolitan', src: '/naples.png' },
+    { value: 'sicilian', src: '/sicily.svg' },
 ];
 
 interface SmorfiaSelectorProps {
@@ -14,10 +15,12 @@ interface SmorfiaSelectorProps {
 }
 
 export default function SmorfiaSelector({ value, onChange }: SmorfiaSelectorProps) {
+    const { t } = useLanguage();
+
     return (
         <div
             role="radiogroup"
-            aria-label="Dialetto Smorfia"
+            aria-label={t.game.smorfia}
             className="relative grid grid-cols-2 rounded-full border border-cream/10 bg-black/35 p-1"
         >
             {/* Thumb that slides under the selected option. */}
@@ -55,7 +58,7 @@ export default function SmorfiaSelector({ value, onChange }: SmorfiaSelectorProp
                                 className="object-contain p-0.5"
                             />
                         </span>
-                        {option.label}
+                        {t.game[option.value]}
                     </button>
                 );
             })}

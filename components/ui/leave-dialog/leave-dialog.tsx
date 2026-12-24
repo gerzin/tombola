@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useLanguage } from '@/lib/i18n/use-language';
 
 interface LeaveDialogProps {
     open: boolean;
@@ -9,6 +10,7 @@ interface LeaveDialogProps {
 }
 
 export function LeaveDialog({ open, onStay, onLeave }: LeaveDialogProps) {
+    const { t } = useLanguage();
     const ref = useRef<HTMLDialogElement>(null);
 
     useEffect(() => {
@@ -33,23 +35,23 @@ export function LeaveDialog({ open, onStay, onLeave }: LeaveDialogProps) {
         >
             <div className="p-6 text-center">
                 <h2 id="leave-dialog-title" className="font-display text-2xl font-bold">
-                    Abbandonare la partita?
+                    {t.leave.title}
                 </h2>
-                <p className="mt-2 text-sm text-cream/60">I numeri già estratti andranno persi.</p>
+                <p className="mt-2 text-sm text-cream/60">{t.leave.text}</p>
                 <div className="mt-6 flex flex-col gap-2">
                     <button
                         type="button"
                         onClick={onStay}
                         className="cursor-pointer rounded-2xl bg-gradient-to-b from-gold-light to-gold py-3 font-bold text-ink transition hover:brightness-110 active:scale-[0.98]"
                     >
-                        Continua a giocare
+                        {t.leave.stay}
                     </button>
                     <button
                         type="button"
                         onClick={onLeave}
                         className="cursor-pointer rounded-2xl border border-cream/15 py-3 font-semibold text-cream/70 transition-colors hover:border-crimson hover:bg-crimson hover:text-white"
                     >
-                        Esci dalla partita
+                        {t.leave.leave}
                     </button>
                 </div>
             </div>

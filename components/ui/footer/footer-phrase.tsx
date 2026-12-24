@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useLanguage } from '@/lib/i18n/use-language';
 import { DEFAULT_PHRASE, EXTRA_PHRASES } from './phrases';
 
 // Wait interval of the default phrase. Picked at random.
@@ -18,20 +19,34 @@ const segmenter = new Intl.Segmenter('it');
 const letters = (word: string) => Array.from(segmenter.segment(word), (part) => part.segment);
 const letterDelay = (length: number) => Math.min(LETTER_DELAY_MS, MAX_STAGGER_MS / length);
 
-const ALL_PHRASES = [...new Set([DEFAULT_PHRASE, ...EXTRA_PHRASES])];
-
-function pickExtra(previous: string) {
-    const extras = ALL_PHRASES.filter((phrase) => phrase !== DEFAULT_PHRASE);
+function pickExtra(extras: string[], previous: string) {
     const fresh = extras.filter((phrase) => phrase !== previous);
     const options = fresh.length > 0 ? fresh : extras;
-    return options[Math.floor(Math.random() * options.length)] ?? DEFAULT_PHRASE;
+    return options[Math.floor(Math.random() * options.length)]!;
 }
 
 export function FooterPhrase() {
-    const [phrase, setPhrase] = useState(DEFAULT_PHRASE);
+    const { language } = useLanguage();
+    // The key starts over when the language changes.
+    return (
+        <RotatingPhrase
+            key={language}
+            defaultPhrase={DEFAULT_PHRASE[language]}
+            extras={EXTRA_PHRASES[language]}
+        />
+    );
+}
+
+interface RotatingPhraseProps {
+    defaultPhrase: string;
+    extras: string[];
+}
+
+function RotatingPhrase({ defaultPhrase, extras }: RotatingPhraseProps) {
+    const [phrase, setPhrase] = useState(defaultPhrase);
     const [lastExtra, setLastExtra] = useState('');
     const [leaving, setLeaving] = useState(false);
-    const isDefault = phrase === DEFAULT_PHRASE;
+    const isDefault = phrase === defaultPhrase;
     // The phrase rendered on page load appears without any animation.
     const animated = lastExtra !== '';
 
@@ -41,7 +56,7 @@ export function FooterPhrase() {
             const length = letters(phrase).length;
             const exitTime = length * letterDelay(length) + LETTER_DURATION_MS;
             id = setTimeout(() => {
-                const next = isDefault ? pickExtra(lastExtra) : DEFAULT_PHRASE;
+                const next = isDefault ? pickExtra(extras, lastExtra) : defaultPhrase;
                 if (isDefault) setLastExtra(next);
                 setPhrase(next);
                 setLeaving(false);
@@ -53,7 +68,7 @@ export function FooterPhrase() {
             id = setTimeout(() => setLeaving(true), wait);
         }
         return () => clearTimeout(id);
-    }, [phrase, leaving, isDefault, lastExtra]);
+    }, [phrase, leaving, isDefault, lastExtra, defaultPhrase, extras]);
 
     const words = phrase.split(' ').map(letters);
     // Position of each word's first letter in the phrase, to stagger the animation.
@@ -63,7 +78,7 @@ export function FooterPhrase() {
     return (
         <p className="grid items-center text-center text-sm text-balance">
             {/* Invisible copies reserve the room of the longest phrase, so nothing jumps. */}
-            {ALL_PHRASES.map((text) => (
+            {[defaultPhrase, ...extras].map((text) => (
                 <span key={text} aria-hidden="true" className="invisible col-start-1 row-start-1">
                     {text}
                 </span>

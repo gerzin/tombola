@@ -5,7 +5,8 @@ import TombolaGame from '@/lib/tombola/game';
 import { createSpin, type Spin, spotlightOf, stepDuration } from '@/lib/tombola/reel';
 import { useWakeLock } from '@/lib/use-wake-lock';
 import { useGameGuard } from '@/lib/game-guard';
-import { neapolitan_smorfia, sicilian_smorfia } from '@/lib/tombola/smorfia';
+import { neapolitan_smorfia, sicilian_smorfia, type SmorfiaEntry } from '@/lib/tombola/smorfia';
+import { useLanguage } from '@/lib/i18n/use-language';
 import { ExtractedNumbers } from '@/components/ui/extracted-numbers/extracted-numbers';
 import { GameControls } from '@/components/ui/game-controls/game-controls';
 import { LargeNumberDisplay } from '@/components/ui/large-number-display/large-number-display';
@@ -15,6 +16,9 @@ import {
     TabelloneProgress,
 } from '@/components/ui/tabellone/tabellone';
 import SmorfiaSelector, { SmorfiaType } from '@/components/ui/smorfia-selector/smorfia-selector';
+import { Prizes } from '@/components/ui/prizes/prizes';
+import { PrizeCelebration, TombolaVictory } from '@/components/ui/victory/victory';
+import type { Prize, Win } from '@/lib/tombola/prizes';
 
 const MIN_INTERVAL_SECONDS = 1;
 const MAX_INTERVAL_SECONDS = 300;
@@ -23,14 +27,10 @@ const DEFAULT_INTERVAL_SECONDS = 5;
 const clampInterval = (seconds: number) =>
     Math.min(MAX_INTERVAL_SECONDS, Math.max(MIN_INTERVAL_SECONDS, Math.round(seconds)));
 
-type SmorfiaEntry = {
-    text: string;
-    translation: string;
-};
-
 type SmorfiaDict = Record<number, SmorfiaEntry>;
 
 export default function GamePage() {
+    const { language, t } = useLanguage();
     // The game is created on first use (event handlers), never during render or prerendering,
     // because the shuffle is random.
     const gameRef = useRef<TombolaGame | null>(null);
@@ -43,13 +43,19 @@ export default function GamePage() {
     // Raw text of the field, so it can be emptied while typing.
     const [intervalInput, setIntervalInput] = useState(String(DEFAULT_INTERVAL_SECONDS));
     const extractRef = useRef<() => void>(() => {});
+    const [wins, setWins] = useState<Win[]>([]);
+    // The last ambo, terno… shown in a banner, and the tombola shown with confetti.
+    const [celebration, setCelebration] = useState<Win | null>(null);
+    const [victory, setVictory] = useState<Win | null>(null);
+    // While someone checks their card the game waits, like when everyone shouts "fermi tutti!".
+    const [checkingWin, setCheckingWin] = useState(false);
 
     const lastNumber = extractedNumbers.at(-1) ?? null;
     const gameFinished = extractedNumbers.length === 90;
     const spinning = spin !== null;
     // The game holds still while the player is being asked whether to leave.
     const { setInProgress, pendingHref } = useGameGuard();
-    const paused = pendingHref !== null;
+    const paused = pendingHref !== null || checkingWin;
 
     const applyInterval = (seconds: number) => {
         const next = clampInterval(seconds);
@@ -147,19 +153,34 @@ export default function GamePage() {
         setExtractedNumbers([]);
         setSpin(null);
         setAutoRunning(false);
+        setWins([]);
     };
+
+    const handleWin = (prize: Prize, number: number) => {
+        const win = { prize, number };
+        setWins((current) => [...current, win]);
+        if (prize.id === 'tombola') {
+            setAutoRunning(false);
+            setVictory(win);
+        } else {
+            setCelebration(win);
+        }
+    };
+
+    const clearCelebration = useCallback(() => setCelebration(null), []);
 
     const getSmorfia = (num: number) => {
         const smorfia = (
             smorfiaType === 'neapolitan' ? neapolitan_smorfia : sicilian_smorfia
         ) as SmorfiaDict;
-        return smorfia[num];
+        const { text, translation } = smorfia[num];
+        return { text, translation: translation[language] };
     };
 
     return (
         // On desktop the game is laid out to exactly fill the screen; short screens scroll to the footer.
         <main className="relative flex-1 bg-stage lg:min-h-[36rem] lg:[@media(max-height:800px)]:min-h-[calc(100dvh-3.5rem)]">
-            <h1 className="sr-only">Gioca a Tombola</h1>
+            <h1 className="sr-only">{t.game.title}</h1>
 
             {/* Mobile: number, tabellone, history, then controls stuck to the bottom of the screen. */}
             <div className="max-w-7xl mx-auto flex flex-col gap-3 px-3 pt-3 lg:absolute lg:inset-0 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[minmax(0,1fr)_auto] lg:gap-x-4 lg:px-6 lg:py-3">
@@ -188,7 +209,7 @@ export default function GamePage() {
                     <section className="panel flex flex-col gap-2 p-2 lg:min-h-0 lg:flex-1 lg:gap-3 lg:p-4">
                         <div className="flex items-center gap-4 px-1">
                             <h2 className="font-display text-xl font-bold lg:text-2xl">
-                                Tabellone
+                                {t.game.board}
                             </h2>
                             <TabelloneProgress extracted={extractedNumbers.length} />
                             <TabelloneCounter extracted={extractedNumbers.length} />
@@ -200,6 +221,14 @@ export default function GamePage() {
                             spotlight={spin ? spotlightOf(spin) : null}
                         />
                     </section>
+
+                    <Prizes
+                        wins={wins}
+                        extractedNumbers={extractedNumbers}
+                        onWin={handleWin}
+                        onUndo={() => setWins((current) => current.slice(0, -1))}
+                        onCheckingChange={setCheckingWin}
+                    />
 
                     <ExtractedNumbers numbers={extractedNumbers} />
                 </div>
@@ -224,6 +253,9 @@ export default function GamePage() {
                     />
                 </div>
             </div>
+
+            {celebration && <PrizeCelebration win={celebration} onDone={clearCelebration} />}
+            <TombolaVictory win={victory} onClose={() => setVictory(null)} />
         </main>
     );
 }

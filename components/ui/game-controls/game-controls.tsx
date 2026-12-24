@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLanguage } from '@/lib/i18n/use-language';
 
 interface GameControlsProps {
     onExtract: () => void;
@@ -31,6 +32,7 @@ export function GameControls({
     inProgress,
     interval,
 }: GameControlsProps) {
+    const { t } = useLanguage();
     const [confirmingReset, setConfirmingReset] = useState(false);
 
     useEffect(() => {
@@ -53,7 +55,7 @@ export function GameControls({
         <div className="flex flex-wrap items-center gap-2 border-t border-cream/10 bg-ink/90 p-3 backdrop-blur-md lg:panel lg:grid lg:grid-cols-[1fr_auto] lg:gap-2.5 lg:p-4">
             {finished && (
                 <p className="order-first basis-full animate-rise rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-center text-sm font-semibold text-gold-light lg:col-span-2">
-                    🎉 Gioco Finito! Tutti i numeri sono stati estratti.
+                    🎉 {t.controls.finished}
                 </p>
             )}
 
@@ -67,9 +69,9 @@ export function GameControls({
                         : 'disabled:cursor-not-allowed disabled:opacity-35'
                 }`}
             >
-                {drawing ? 'Estrazione…' : 'Estrai Numero'}
+                {drawing ? t.controls.extracting : t.controls.extract}
                 <kbd className="ml-3 hidden rounded-md border border-ink/25 px-1.5 py-0.5 align-middle font-sans text-[10px] font-semibold tracking-wider text-ink/60 uppercase lg:inline-block">
-                    Spazio
+                    {t.controls.space}
                 </kbd>
             </button>
 
@@ -88,14 +90,14 @@ export function GameControls({
                     <path d={autoRunning ? 'M3 2h3.5v12H3zM9.5 2H13v12H9.5z' : 'M4 2l10 6-10 6z'} />
                 </svg>
                 <span className="sr-only lg:not-sr-only">
-                    {autoRunning ? 'Pausa' : 'Automatica'}
+                    {autoRunning ? t.controls.pause : t.controls.auto}
                 </span>
             </button>
 
             <div className="flex h-11 items-center rounded-full border border-cream/15 px-1">
                 <button
                     type="button"
-                    aria-label="Diminuisci secondi"
+                    aria-label={t.controls.lessSeconds}
                     onClick={() => interval.onStep(-1)}
                     className={STEPPER_BUTTON}
                 >
@@ -105,7 +107,7 @@ export function GameControls({
                     <input
                         type="number"
                         inputMode="numeric"
-                        aria-label="Secondi tra un'estrazione e l'altra"
+                        aria-label={t.controls.seconds}
                         min={interval.min}
                         max={interval.max}
                         value={interval.value}
@@ -117,7 +119,7 @@ export function GameControls({
                 </label>
                 <button
                     type="button"
-                    aria-label="Aumenta secondi"
+                    aria-label={t.controls.moreSeconds}
                     onClick={() => interval.onStep(1)}
                     className={STEPPER_BUTTON}
                 >
@@ -136,7 +138,7 @@ export function GameControls({
             >
                 <span aria-hidden="true">{confirmingReset ? '✓' : '↻'}</span>
                 <span className="sr-only lg:not-sr-only">
-                    {confirmingReset ? 'Tocca ancora per ricominciare' : 'Nuovo Gioco'}
+                    {confirmingReset ? t.controls.confirmReset : t.controls.reset}
                 </span>
             </button>
         </div>

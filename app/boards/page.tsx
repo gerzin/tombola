@@ -6,6 +6,8 @@ import Stack from '@/components/ui/card/stack';
 
 import { generateBoard, generateSheet } from '@/lib/tombola/boards';
 import { buildBoardsPdf, cardLabel, Mode, TEXT_MAX_LENGTH, Unit } from '@/lib/tombola/pdf';
+import type { Texts } from '@/lib/i18n/it';
+import { useLanguage } from '@/lib/i18n/use-language';
 
 const LIMITS: Record<Mode, { min: number; max: number }> = {
     cards: { min: 1, max: 200 },
@@ -31,18 +33,14 @@ const CARDS_PER_PAGE = 12;
 const SHEETS_PER_PAGE = 2;
 const TILTS = ['-rotate-2', 'rotate-1', 'rotate-2', '-rotate-1'];
 
-function plural(amount: number, one: string, many: string) {
-    return `${amount} ${amount === 1 ? one : many}`;
-}
-
-function summary(mode: Mode, count: number) {
+function summary(mode: Mode, count: number, t: Texts) {
     const pages = Math.ceil(count / (mode === 'cards' ? CARDS_PER_PAGE : SHEETS_PER_PAGE));
-    const what =
-        mode === 'cards' ? plural(count, 'cartella', 'cartelle') : plural(count, 'foglio', 'fogli');
-    return `${what} · ${plural(pages, 'pagina', 'pagine')} A4`;
+    const what = mode === 'cards' ? t.boards.cardsAmount(count) : t.boards.sheetsAmount(count);
+    return `${what} · ${t.boards.pagesAmount(pages)}`;
 }
 
 export default function BoardsPage() {
+    const { t } = useLanguage();
     const [mode, setMode] = useState<Mode>('cards');
     const [count, setCount] = useState(12);
     const [countInput, setCountInput] = useState('12');
@@ -67,11 +65,11 @@ export default function BoardsPage() {
     const handleDownload = async () => {
         setDownloading(true);
         try {
-            const bytes = await buildBoardsPdf(mode, text, createUnits(mode, count));
+            const bytes = await buildBoardsPdf(mode, text, createUnits(mode, count), t.pdf);
             const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
             const link = document.createElement('a');
             link.href = url;
-            link.download = mode === 'cards' ? 'cartelle-tombola.pdf' : 'fogli-tombola.pdf';
+            link.download = mode === 'cards' ? t.pdf.cardsFile : t.pdf.sheetsFile;
             link.click();
             URL.revokeObjectURL(url);
         } finally {
@@ -84,18 +82,19 @@ export default function BoardsPage() {
             <main className="flex flex-1 flex-col justify-center bg-stage">
                 <section className="w-full max-w-7xl mx-auto px-3 py-6 lg:px-6 lg:py-8">
                     <h2 className="mb-6 font-display text-3xl font-bold tracking-tight lg:text-4xl">
-                        Crea le tue <span className="text-gold italic">Cartelle</span>
+                        {t.boards.titleStart}{' '}
+                        <span className="text-gold italic">{t.boards.titleEnd}</span>
                     </h2>
 
                     <div className="grid lg:grid-cols-3 gap-5 lg:min-h-[min(36rem,calc(100dvh-14rem))]">
                         <div className="lg:col-span-1">
                             <div className="panel flex h-full flex-col gap-5 p-5 lg:p-6">
                                 <h3 className="font-display text-xl font-bold">
-                                    Personalizzazione
+                                    {t.boards.customize}
                                 </h3>
 
                                 <div>
-                                    <span className={LABEL}>Tipo</span>
+                                    <span className={LABEL}>{t.boards.type}</span>
                                     <div className="grid grid-cols-2 gap-1 rounded-full border border-cream/10 bg-black/35 p-1">
                                         {(['cards', 'sheets'] as const).map((value) => (
                                             <button
@@ -110,23 +109,23 @@ export default function BoardsPage() {
                                                 }`}
                                             >
                                                 {value === 'cards'
-                                                    ? 'Cartelle singole'
-                                                    : 'Fogli da 6'}
+                                                    ? t.boards.cards
+                                                    : t.boards.sheets}
                                             </button>
                                         ))}
                                     </div>
                                     <p className={HINT}>
                                         {mode === 'sheets'
-                                            ? 'Ogni foglio contiene tutti i numeri da 1 a 90.'
-                                            : '12 cartelle per foglio.'}
+                                            ? t.boards.sheetsHint
+                                            : t.boards.cardsHint}
                                     </p>
                                 </div>
 
                                 <div>
                                     <label htmlFor="count" className={LABEL}>
                                         {mode === 'cards'
-                                            ? 'Numero di cartelle'
-                                            : 'Numero di fogli'}
+                                            ? t.boards.cardsCount
+                                            : t.boards.sheetsCount}
                                     </label>
                                     <input
                                         id="count"
@@ -150,12 +149,12 @@ export default function BoardsPage() {
                                         }}
                                         className={FIELD}
                                     />
-                                    <p className={HINT}>Massimo {LIMITS[mode].max}</p>
+                                    <p className={HINT}>{t.boards.maximum(LIMITS[mode].max)}</p>
                                 </div>
 
                                 <div>
                                     <label htmlFor="text" className={LABEL}>
-                                        Testo (opzionale)
+                                        {t.boards.text}
                                     </label>
                                     <input
                                         id="text"
@@ -163,11 +162,11 @@ export default function BoardsPage() {
                                         value={text}
                                         maxLength={TEXT_MAX_LENGTH}
                                         onChange={(e) => setText(e.target.value)}
-                                        placeholder="es. Estrazione X"
+                                        placeholder={t.boards.textPlaceholder}
                                         className={FIELD}
                                     />
                                     <p className={HINT}>
-                                        {text.length}/{TEXT_MAX_LENGTH} caratteri
+                                        {text.length}/{TEXT_MAX_LENGTH} {t.boards.characters}
                                     </p>
                                 </div>
 
@@ -177,7 +176,7 @@ export default function BoardsPage() {
                                     disabled={downloading}
                                     className="mt-auto w-full cursor-pointer rounded-2xl bg-gradient-to-b from-gold-light to-gold px-4 py-3 text-lg font-bold text-ink shadow-[0_8px_24px_-8px_rgb(226_177_90/0.6)] transition hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
                                 >
-                                    {downloading ? 'Creazione PDF…' : 'Scarica PDF'}
+                                    {downloading ? t.boards.downloading : t.boards.download}
                                 </button>
                             </div>
                         </div>
@@ -186,10 +185,10 @@ export default function BoardsPage() {
                             <div className="panel flex h-[30rem] flex-col gap-3 p-4 lg:h-auto lg:flex-1">
                                 <div className="flex items-baseline justify-between gap-4 px-1 text-xs">
                                     <p className="font-semibold tracking-widest text-cream/45 uppercase">
-                                        Anteprima
+                                        {t.boards.preview}
                                     </p>
                                     <p className="font-semibold text-gold-light tabular-nums">
-                                        {summary(mode, count)}
+                                        {summary(mode, count, t)}
                                     </p>
                                 </div>
 
@@ -209,7 +208,13 @@ export default function BoardsPage() {
                                                         >
                                                             <Card
                                                                 numbers={unit[0]}
-                                                                text={cardLabel(mode, text, i, 0)}
+                                                                text={cardLabel(
+                                                                    mode,
+                                                                    text,
+                                                                    i,
+                                                                    0,
+                                                                    t.pdf
+                                                                )}
                                                             />
                                                         </div>
                                                     </div>
@@ -223,7 +228,13 @@ export default function BoardsPage() {
                                                             <Card
                                                                 key={b}
                                                                 numbers={board}
-                                                                text={cardLabel(mode, text, 0, b)}
+                                                                text={cardLabel(
+                                                                    mode,
+                                                                    text,
+                                                                    0,
+                                                                    b,
+                                                                    t.pdf
+                                                                )}
                                                             />
                                                         ))}
                                                     </div>

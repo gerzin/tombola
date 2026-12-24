@@ -1,3 +1,5 @@
+import { useLanguage } from '@/lib/i18n/use-language';
+
 interface ExtractedNumbersProps {
     numbers: number[];
 }
@@ -5,10 +7,12 @@ interface ExtractedNumbersProps {
 const TOTAL_NUMBERS = 90;
 
 export function ExtractedNumbers({ numbers }: ExtractedNumbersProps) {
+    const { t } = useLanguage();
+
     return (
         <div className="panel px-3 py-2.5 lg:px-4">
             <p className="mb-1.5 text-[10px] font-semibold tracking-widest text-cream/45 uppercase">
-                Numeri estratti in ordine
+                {t.game.inOrder}
             </p>
             {/* All 90 slots are reserved up front, so the layout never shifts while playing. */}
             <ol className="grid grid-cols-15 gap-[3px] lg:grid-cols-30">

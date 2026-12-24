@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { NumberToken } from '@/components/ui/number-token/number-token';
 import { type Spin } from '@/lib/tombola/reel';
+import { useLanguage } from '@/lib/i18n/use-language';
 
 interface LargeNumberDisplayProps {
     number: number | null;
@@ -27,6 +28,7 @@ export function LargeNumberDisplay({
     countdown,
     header,
 }: LargeNumberDisplayProps) {
+    const { t } = useLanguage();
     const longSaying = (smorfia?.text.length ?? 0) > LONG_SAYING;
     const longTranslation = (smorfia?.translation.length ?? 0) > LONG_TRANSLATION;
 
@@ -46,7 +48,7 @@ export function LargeNumberDisplay({
                         <div className="flex min-h-20 flex-col justify-center lg:min-h-[calc(var(--saying)*2.75+1.75rem)]">
                             {spin ? (
                                 <p className="animate-pulse font-display text-xl text-gold-light italic lg:text-2xl">
-                                    Cosa uscirà?
+                                    {t.game.spinning}
                                 </p>
                             ) : number !== null ? (
                                 <div key={number}>
@@ -69,7 +71,7 @@ export function LargeNumberDisplay({
                                 </div>
                             ) : (
                                 <p className="text-base text-balance text-cream/55">
-                                    Premi &quot;Estrai Numero&quot; per iniziare
+                                    {t.game.start}
                                 </p>
                             )}
                         </div>
@@ -78,7 +80,7 @@ export function LargeNumberDisplay({
                                 previous.length > 0 ? '' : 'invisible'
                             }`}
                         >
-                            Prima
+                            {t.game.before}
                             {/* Most recent first, and a touch larger than the one before it. */}
                             {[...previous].reverse().map((num, i) => (
                                 <span

@@ -1,3 +1,5 @@
+import { useLanguage } from '@/lib/i18n/use-language';
+
 /**
  * Tabellone is the table used in the game of Tombola to display all the numbers.
  *
@@ -29,10 +31,12 @@ interface TabelloneCounterProps {
 }
 
 export function TabelloneCounter({ extracted }: TabelloneCounterProps) {
+    const { t } = useLanguage();
+
     return (
         <p className="text-sm text-cream/50 tabular-nums">
             <span className="font-display text-xl font-bold text-gold-light">{extracted}</span> /{' '}
-            {TOTAL_NUMBERS} estratti
+            {TOTAL_NUMBERS} {t.game.extracted}
         </p>
     );
 }
@@ -86,6 +90,7 @@ export function Tabellone({
                     return (
                         <div
                             key={block[0]}
+                            data-snow="card"
                             className={`grid grid-cols-5 justify-items-center gap-y-1 rounded-xl border p-1 transition-colors duration-700 lg:rounded-2xl lg:px-2 lg:py-1.5 ${
                                 complete
                                     ? 'border-gold/70 bg-gold/10'
@@ -95,6 +100,8 @@ export function Tabellone({
                             {block.map((num) => (
                                 <div
                                     key={num}
+                                    // Snow settles on the numbers still waiting, and falls once they come out.
+                                    data-snow={extractedSet.has(num) ? undefined : 'number'}
                                     className={`relative flex size-[var(--d)] items-center justify-center rounded-full text-[length:calc(var(--d)*0.42)] leading-none font-bold tabular-nums transition-[color,background-color,box-shadow,scale] duration-500 ${tokenClassName(num)}`}
                                 >
                                     {num}
