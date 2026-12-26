@@ -7,5 +7,4 @@ export const EXTRA_PHRASES = [
     'Che fine ha fatto Aldo Catone? 🤨',
     "Il gioco d'azzardo può nuocere seriamente alla salute, soprattutto quando diventa compulsivo o patologico 🎲",
     'Controllate che Gianpiero non sia caduto 🍻',
-    'Manca solo un numero… forse! 👀',
 ];
