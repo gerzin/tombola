@@ -1,9 +1,20 @@
-# tombola
+# Tombola
 
-Small project to experiment with Nextjs and React. Website deployed [here](https://gerzin.github.io/tombola/).
+Small project to experiment with Next.js and React. [Play it here](https://gerzin.github.io/tombola/).
 
-[Tombola](https://en.wikipedia.org/wiki/Tombola_(game)) is a popular lottery-style game often played during the Christmas/NYE holidays.
+[Tombola](https://en.wikipedia.org/wiki/Tombola_(game)) is a popular lottery-style game often played during the Christmas/NYE holidays. Players mark numbers on their cards as they are drawn. Prizes can be set in advance or funded by the sale of cards.
 
+## Winning combinations
+
+The first player to complete each combination wins its prize:
+
+| Combination | Requirement |
+| --- | --- |
+| **Ambo** | 2 numbers on the same row |
+| **Terno** | 3 numbers on the same row |
+| **Quaterna** | 4 numbers on the same row |
+| **Cinquina** | All 5 numbers on the same row |
+| **Tombola** | All 15 numbers on a card |
 
 ## Getting Started locally
 
