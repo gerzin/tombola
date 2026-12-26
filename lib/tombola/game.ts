@@ -1,5 +1,4 @@
 import { TombolaNumber } from './types';
-import { shuffle_i } from '../utils/shuffle';
 
 class TombolaGame {
     private round: number = -1;
@@ -8,14 +7,16 @@ class TombolaGame {
         (_, i) => (i + 1) as TombolaNumber
     );
 
-    constructor() {
-        shuffle_i(this.numbers);
-    }
+    constructor() {}
 
     extractNumber(): TombolaNumber | null {
         if (this.finished()) return null;
-        this.round++;
-        return this.numbers[this.round];
+
+        const next = ++this.round;
+        const pick = next + Math.floor(Math.random() * (this.numbers.length - next));
+        [this.numbers[next], this.numbers[pick]] = [this.numbers[pick], this.numbers[next]];
+
+        return this.numbers[next];
     }
 
     finished(): boolean {
