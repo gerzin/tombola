@@ -266,7 +266,11 @@ export default function BoardsPage() {
                                     onBlur={() => setCountInput(String(count))}
                                     className={FIELD}
                                 />
-                                <p className={HINT}>Massimo {LIMITS[mode].max}</p>
+                                <p className={HINT}>
+                                    {mode === 'cards'
+                                        ? `${cardsPerPage} cartelle per pagina A4`
+                                        : '2 fogli per pagina A4'}
+                                </p>
                             </div>
                             <div>
                                 <label htmlFor="text" className={LABEL}>
