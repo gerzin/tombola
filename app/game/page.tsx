@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import TombolaGame from '@/lib/tombola/game';
 import { createSpin, type Spin, spotlightOf, stepDuration } from '@/lib/tombola/reel';
 import { useWakeLock } from '@/lib/use-wake-lock';
+import { useFullscreen } from '@/lib/use-fullscreen';
 import { useGameGuard } from '@/lib/game-guard';
 import { neapolitan_smorfia, sicilian_smorfia } from '@/lib/tombola/smorfia';
 import { ExtractedNumbers } from '@/components/ui/extracted-numbers/extracted-numbers';
+import { FullscreenButton } from '@/components/ui/fullscreen-button/fullscreen-button';
 import { GameControls } from '@/components/ui/game-controls/game-controls';
 import { LargeNumberDisplay } from '@/components/ui/large-number-display/large-number-display';
 import {
@@ -43,6 +45,8 @@ export default function GamePage() {
     // Raw text of the field, so it can be emptied while typing.
     const [intervalInput, setIntervalInput] = useState(String(DEFAULT_INTERVAL_SECONDS));
     const extractRef = useRef<() => void>(() => {});
+    const extractButtonRef = useRef<HTMLButtonElement>(null);
+    const fullscreen = useFullscreen();
 
     const lastNumber = extractedNumbers.at(-1) ?? null;
     const gameFinished = extractedNumbers.length === 90;
@@ -115,7 +119,8 @@ export default function GamePage() {
     }, [autoRunning, spinning, paused, intervalSeconds, extractedNumbers.length]);
 
     const inProgress = (spinning || extractedNumbers.length > 0) && !gameFinished;
-    useWakeLock(inProgress);
+    // A TV showing the game shouldn't dim, even before the first number.
+    useWakeLock(inProgress || fullscreen.active);
 
     useEffect(() => {
         setInProgress(inProgress);
@@ -130,10 +135,12 @@ export default function GamePage() {
         return () => window.removeEventListener('beforeunload', warn);
     }, [inProgress]);
 
-    // Space draws a number, unless a control has the focus and handles the key itself.
+    // Space, or Enter (the OK button of a TV remote), draws a number, unless a control has the
+    // focus and handles the key itself.
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.code !== 'Space' || event.repeat || event.ctrlKey || event.metaKey) return;
+            if (event.code !== 'Space' && event.key !== 'Enter') return;
+            if (event.repeat || event.ctrlKey || event.metaKey) return;
             if (event.target instanceof Element && event.target.closest('button, input, a')) return;
             event.preventDefault();
             extractRef.current();
@@ -149,6 +156,12 @@ export default function GamePage() {
         setAutoRunning(false);
     };
 
+    const handleToggleFullscreen = () => {
+        fullscreen.toggle();
+        // So that Space, or a remote's OK button, draws right away instead of toggling back.
+        extractButtonRef.current?.focus();
+    };
+
     const getSmorfia = (num: number) => {
         const smorfia = (
             smorfiaType === 'neapolitan' ? neapolitan_smorfia : sicilian_smorfia
@@ -158,12 +171,12 @@ export default function GamePage() {
 
     return (
         // On desktop the game is laid out to exactly fill the screen; short screens scroll to the footer.
-        <main className="relative flex-1 bg-stage lg:min-h-[36rem] lg:[@media(max-height:800px)]:min-h-[calc(100dvh-3.5rem)]">
+        <main className="relative flex-1 bg-stage wide:min-h-[36rem] wide:[@media(max-height:800px)]:min-h-[calc(100dvh-3.5rem)]">
             <h1 className="sr-only">Gioca a Tombola</h1>
 
             {/* Mobile: number, tabellone, history, then controls stuck to the bottom of the screen. */}
-            <div className="max-w-7xl mx-auto flex flex-col gap-3 px-3 pt-3 lg:absolute lg:inset-0 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[minmax(0,1fr)_auto] lg:gap-x-4 lg:px-6 lg:py-3">
-                <div className="lg:col-start-2 lg:row-start-1 lg:min-h-0">
+            <div className="max-w-7xl mx-auto flex flex-col gap-3 px-3 pt-3 wide:absolute wide:inset-0 wide:grid wide:grid-cols-[minmax(0,1fr)_24rem] wide:grid-rows-[minmax(0,1fr)_auto] wide:gap-x-4 wide:px-6 wide:py-3 fullscreen:wide:grid-cols-[minmax(0,1fr)_28rem]">
+                <div className="wide:col-start-2 wide:row-start-1 wide:min-h-0">
                     <LargeNumberDisplay
                         number={lastNumber}
                         smorfia={lastNumber !== null ? getSmorfia(lastNumber) : undefined}
@@ -184,14 +197,18 @@ export default function GamePage() {
                     />
                 </div>
 
-                <div className="flex flex-col gap-3 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:min-h-0">
-                    <section className="panel flex flex-col gap-2 p-2 lg:min-h-0 lg:flex-1 lg:gap-3 lg:p-4">
+                <div className="flex flex-col gap-3 wide:col-start-1 wide:row-span-2 wide:row-start-1 wide:min-h-0">
+                    <section className="panel flex flex-col gap-2 p-2 wide:min-h-0 wide:flex-1 wide:gap-3 wide:p-4">
                         <div className="flex items-center gap-4 px-1">
-                            <h2 className="font-display text-xl font-bold lg:text-2xl">
+                            <h2 className="font-display text-xl font-bold wide:text-2xl">
                                 Tabellone
                             </h2>
                             <TabelloneProgress extracted={extractedNumbers.length} />
                             <TabelloneCounter extracted={extractedNumbers.length} />
+                            <FullscreenButton
+                                active={fullscreen.active}
+                                onClick={handleToggleFullscreen}
+                            />
                         </div>
 
                         <Tabellone
@@ -204,8 +221,9 @@ export default function GamePage() {
                     <ExtractedNumbers numbers={extractedNumbers} />
                 </div>
 
-                <div className="sticky bottom-0 z-20 -mx-3 lg:static lg:col-start-2 lg:row-start-2 lg:mx-0">
+                <div className="sticky bottom-0 z-20 -mx-3 wide:static wide:col-start-2 wide:row-start-2 wide:mx-0">
                     <GameControls
+                        extractButtonRef={extractButtonRef}
                         onExtract={handleExtractNumber}
                         onReset={handleResetGame}
                         onToggleAuto={() => setAutoRunning(!autoRunning)}

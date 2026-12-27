@@ -6,12 +6,12 @@ const TOTAL_NUMBERS = 90;
 
 export function ExtractedNumbers({ numbers }: ExtractedNumbersProps) {
     return (
-        <div className="panel px-3 py-2.5 lg:px-4">
-            <p className="mb-1.5 text-[10px] font-semibold tracking-widest text-cream/45 uppercase">
+        <div className="panel px-3 py-2.5 wide:px-4">
+            <p className="mb-1.5 text-[0.625rem] font-semibold tracking-widest text-cream/45 uppercase">
                 Numeri estratti in ordine
             </p>
             {/* All 90 slots are reserved up front, so the layout never shifts while playing. */}
-            <ol className="grid grid-cols-15 gap-[3px] lg:grid-cols-30">
+            <ol className="grid grid-cols-15 gap-[3px] wide:grid-cols-30">
                 {Array.from({ length: TOTAL_NUMBERS }, (_, index) => {
                     const num = numbers[index];
                     if (num === undefined) {

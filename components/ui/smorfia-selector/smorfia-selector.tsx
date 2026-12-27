@@ -41,7 +41,7 @@ export default function SmorfiaSelector({ value, onChange }: SmorfiaSelectorProp
                         }`}
                     >
                         <span
-                            className={`relative block size-9 shrink-0 overflow-hidden rounded-full bg-white ring-2 transition lg:size-11 ${
+                            className={`relative block size-9 shrink-0 overflow-hidden rounded-full bg-white ring-2 transition wide:size-11 ${
                                 selected
                                     ? 'ring-gold'
                                     : 'opacity-75 ring-cream/20 group-hover:opacity-100'

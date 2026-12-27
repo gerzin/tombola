@@ -14,7 +14,6 @@ import {
 } from 'pdf-lib';
 import { boardToGrid } from './boards';
 import type { Board } from './types';
-
 export type Mode = 'cards' | 'sheets';
 export type Unit = Board[];
 export const TEXT_MAX_LENGTH = 40;
@@ -30,15 +29,20 @@ const SHEETS_PER_PAGE = 2;
 const SHEET_GAP = 4;
 const SHEET_MARGIN = 6;
 const SHEET_CARD_ASPECT = 1.8;
-
-export function cardLabel(mode: Mode, text: string, unit: number, board: number): string {
-    const number =
-        mode === 'sheets' ? `Foglio ${unit + 1} · Cartella ${board + 1}` : `Cartella ${unit + 1}`;
-
-    // return [text.trim(), number].filter(Boolean).join(' · ');
-    return text.trim();
+export function cardLabel(
+    mode: Mode,
+    text: string,
+    unit: number,
+    board: number,
+    showCardLabels = true
+): string {
+    const number = showCardLabels
+        ? mode === 'sheets'
+            ? `Foglio ${unit + 1} · Cartella ${board + 1}`
+            : `Cartella ${unit + 1}`
+        : '';
+    return [text.trim(), number].filter(Boolean).join(' · ');
 }
-
 // Stable pseudo-random positions derived from card numbers: preview and PDF agree.
 // Only select blank cells; never obscure a number. Up to three separated logos per card.
 export function logoCells(board: Board): [number, number][] {
@@ -97,12 +101,10 @@ export function logoCells(board: Board): [number, number][] {
     }
     return pair.length ? pair : blanks.slice(0, 1);
 }
-
 const toWinAnsi = (s: string) => s.replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
 function cardHeight(width: number, cellRatio = 1.1): number {
     return (width / 9) * cellRatio * 3 + LABEL_HEIGHT;
 }
-
 function drawCard(
     page: PDFPage,
     font: PDFFont,
@@ -119,7 +121,6 @@ function drawCard(
     const gridH = cellH * 3;
     const yBottom = yTop - gridH - LABEL_HEIGHT;
     const selected = logo ? new Set(logoCells(board).map(([r, c]) => r * 9 + c)) : null;
-
     boardToGrid(board).forEach((row, r) =>
         row.forEach((cell, c) => {
             const cx = x + c * cellW;
@@ -162,7 +163,6 @@ function drawCard(
             });
         })
     );
-
     page.drawRectangle({
         x,
         y: yBottom,
@@ -190,7 +190,6 @@ function drawCard(
         color: BLACK,
     });
 }
-
 /** Builds A4 PDF: six or twelve individual cards, or two 6-card sheets per page. */
 export async function buildBoardsPdf(
     mode: Mode,
@@ -198,13 +197,14 @@ export async function buildBoardsPdf(
     units: Unit[],
     logoBytes?: Uint8Array<ArrayBuffer>,
     logoType?: 'image/png' | 'image/jpeg',
-    cardsPerPage: CardsPerPage = CARDS_PER_PAGE
+    cardsPerPage: CardsPerPage = CARDS_PER_PAGE,
+    showCardLabels = true
 ): Promise<Uint8Array<ArrayBuffer>> {
     const cleanText = toWinAnsi(text).slice(0, TEXT_MAX_LENGTH);
     const entries = units.flatMap((unit, u) =>
         unit.map((board, b) => ({
             board,
-            label: toWinAnsi(cardLabel(mode, cleanText, u, b)),
+            label: toWinAnsi(cardLabel(mode, cleanText, u, b, showCardLabels)),
         }))
     );
     const doc = await PDFDocument.create();
@@ -215,7 +215,6 @@ export async function buildBoardsPdf(
                 ? await doc.embedPng(logoBytes)
                 : await doc.embedJpg(logoBytes)
             : undefined;
-
     if (mode === 'cards') {
         const [portraitWidth, portraitHeight] = PageSizes.A4;
         const pageWidth = portraitHeight;

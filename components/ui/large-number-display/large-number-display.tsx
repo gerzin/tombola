@@ -31,21 +31,21 @@ export function LargeNumberDisplay({
     const longTranslation = (smorfia?.translation.length ?? 0) > LONG_TRANSLATION;
 
     return (
-        <div className="panel flex flex-col p-3 lg:h-full lg:p-4">
+        <div className="panel flex flex-col p-3 wide:h-full wide:p-4">
             {header}
             {/* On desktop the token and saying scale with the height left in the sidebar. */}
-            <div className="mt-3 lg:min-h-0 lg:flex-1 lg:[container-type:size]">
+            <div className="mt-3 wide:min-h-0 wide:flex-1 wide:[container-type:size]">
                 <div
                     aria-live="polite"
-                    className="flex items-center gap-4 [--token:6rem] sm:[--token:8rem] lg:h-full lg:flex-col lg:justify-center lg:gap-[min(1.25rem,3cqh)] lg:text-center lg:[--token:min(48cqh,72cqw,15rem)]"
+                    className="flex items-center gap-4 [--token:6rem] sm:[--token:8rem] wide:h-full wide:flex-col wide:justify-center wide:gap-[min(1.25rem,3cqh)] wide:text-center wide:[--token:min(48cqh,72cqw,15rem)]"
                 >
                     <NumberToken number={number} spin={spin} countdown={countdown} />
 
-                    <div className="min-w-0 flex-1 [--saying:clamp(1.25rem,5.5cqh,2rem)] lg:w-full lg:flex-none">
+                    <div className="min-w-0 flex-1 [--saying:clamp(1.25rem,5.5cqh,2rem)] wide:w-full wide:flex-none">
                         {/* Always tall enough for a two-line saying, so nothing below or above it moves. */}
-                        <div className="flex min-h-20 flex-col justify-center lg:min-h-[calc(var(--saying)*2.75+1.75rem)]">
+                        <div className="flex min-h-20 flex-col justify-center wide:min-h-[calc(var(--saying)*2.75+1.75rem)]">
                             {spin ? (
-                                <p className="animate-pulse font-display text-xl text-gold-light italic lg:text-2xl">
+                                <p className="animate-pulse font-display text-xl text-gold-light italic wide:text-2xl">
                                     Cosa uscirà?
                                 </p>
                             ) : number !== null ? (
@@ -53,14 +53,14 @@ export function LargeNumberDisplay({
                                     <p
                                         className={`animate-rise font-display leading-snug font-semibold text-balance text-cream italic [animation-delay:200ms] motion-reduce:animate-none ${
                                             longSaying
-                                                ? 'text-base lg:text-[length:calc(var(--saying)*0.75)]'
-                                                : 'text-xl lg:text-[length:var(--saying)]'
+                                                ? 'text-base wide:text-[length:calc(var(--saying)*0.75)]'
+                                                : 'text-xl wide:text-[length:var(--saying)]'
                                         }`}
                                     >
                                         {smorfia?.text}
                                     </p>
                                     <p
-                                        className={`mt-1 animate-rise text-balance text-cream/55 [animation-delay:500ms] motion-reduce:animate-none lg:text-base ${
+                                        className={`mt-1 animate-rise text-balance text-cream/55 [animation-delay:500ms] motion-reduce:animate-none wide:text-base ${
                                             longTranslation ? 'text-xs' : 'text-sm'
                                         }`}
                                     >
@@ -74,7 +74,7 @@ export function LargeNumberDisplay({
                             )}
                         </div>
                         <p
-                            className={`mt-2 flex h-7 items-center gap-1.5 text-xs text-cream/40 lg:justify-center ${
+                            className={`mt-2 flex h-7 items-center gap-1.5 text-xs text-cream/40 wide:justify-center ${
                                 previous.length > 0 ? '' : 'invisible'
                             }`}
                         >
