@@ -12,8 +12,8 @@ import {
 import type { CardsPerPage, Mode, Unit } from '@/lib/tombola/pdf';
 
 const LIMITS: Record<Mode, { min: number; max: number }> = {
-    cards: { min: 1, max: 200 },
-    sheets: { min: 1, max: 200 },
+    cards: { min: 1, max: Infinity },
+    sheets: { min: 1, max: Infinity },
 };
 const LABEL = 'mb-2 block text-sm font-semibold text-cream/80';
 const HINT = 'mt-1.5 text-xs text-cream/45';

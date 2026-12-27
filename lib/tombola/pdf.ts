@@ -34,7 +34,9 @@ const SHEET_CARD_ASPECT = 1.8;
 export function cardLabel(mode: Mode, text: string, unit: number, board: number): string {
     const number =
         mode === 'sheets' ? `Foglio ${unit + 1} · Cartella ${board + 1}` : `Cartella ${unit + 1}`;
-    return [text.trim(), number].filter(Boolean).join(' · ');
+
+    // return [text.trim(), number].filter(Boolean).join(' · ');
+    return text.trim();
 }
 
 // Stable pseudo-random positions derived from card numbers: preview and PDF agree.
