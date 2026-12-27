@@ -107,9 +107,11 @@ function PreviewCard({
                     ))
                 )}
             </div>
-            <div className="truncate border-t border-black px-1 py-0.5 text-[10px] font-bold">
-                {text}
-            </div>
+            {text && (
+                <div className="truncate border-t border-black px-1 py-0.5 text-[10px] font-bold">
+                    {text}
+                </div>
+            )}
         </div>
     );
 }
@@ -120,6 +122,7 @@ export default function BoardsPage() {
     const [count, setCount] = useState(12);
     const [countInput, setCountInput] = useState('12');
     const [text, setText] = useState('');
+    const [showCardLabels, setShowCardLabels] = useState(true);
     const [logo, setLogo] = useState<Logo | null>(null);
     const [logoName, setLogoName] = useState('');
     const [blackAndWhite, setBlackAndWhite] = useState(true);
@@ -180,7 +183,8 @@ export default function BoardsPage() {
                 createUnits(mode, count),
                 pdfLogo,
                 pdfLogoType,
-                cardsPerPage
+                cardsPerPage,
+                showCardLabels
             );
             const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
             const link = document.createElement('a');
@@ -288,6 +292,15 @@ export default function BoardsPage() {
                                 <p className={HINT}>
                                     {text.length}/{TEXT_MAX_LENGTH} caratteri
                                 </p>
+                                <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-cream/80">
+                                    <input
+                                        type="checkbox"
+                                        checked={showCardLabels}
+                                        onChange={(e) => setShowCardLabels(e.target.checked)}
+                                        className="accent-gold"
+                                    />
+                                    Mostra numero cartella
+                                </label>
                             </div>
                             <div>
                                 <label htmlFor="logo" className={LABEL}>
@@ -384,7 +397,13 @@ export default function BoardsPage() {
                                                     >
                                                         <PreviewCard
                                                             numbers={unit[0]}
-                                                            text={cardLabel(mode, text, i, 0)}
+                                                            text={cardLabel(
+                                                                mode,
+                                                                text,
+                                                                i,
+                                                                0,
+                                                                showCardLabels
+                                                            )}
                                                             logoUrl={logo?.url}
                                                             blackAndWhite={blackAndWhite}
                                                         />
@@ -400,7 +419,13 @@ export default function BoardsPage() {
                                                         <PreviewCard
                                                             key={b}
                                                             numbers={board}
-                                                            text={cardLabel(mode, text, 0, b)}
+                                                            text={cardLabel(
+                                                                mode,
+                                                                text,
+                                                                0,
+                                                                b,
+                                                                showCardLabels
+                                                            )}
                                                             logoUrl={logo?.url}
                                                             blackAndWhite={blackAndWhite}
                                                         />
