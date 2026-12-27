@@ -41,7 +41,7 @@ function Countdown({ seconds }: { seconds: number }) {
             </svg>
             <span
                 role="timer"
-                className="absolute -bottom-1 left-1/2 z-10 -translate-x-1/2 rounded-full border border-gold/60 bg-ink px-2.5 py-0.5 text-xs font-bold text-gold-light tabular-nums lg:text-sm"
+                className="absolute -bottom-1 left-1/2 z-10 -translate-x-1/2 rounded-full border border-gold/60 bg-ink px-2.5 py-0.5 text-xs font-bold text-gold-light tabular-nums wide:text-sm"
             >
                 {remaining}s
             </span>

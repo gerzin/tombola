@@ -79,14 +79,14 @@ export function Tabellone({
     };
 
     return (
-        <div className="@container w-full select-none lg:min-h-0 lg:flex-1 lg:[container-type:size]">
-            <div className="mx-auto grid max-w-[calc(var(--d)*13+4rem)] grid-cols-2 gap-1.5 [--d:min(calc((100cqw-3rem)/10),3.5rem)] lg:h-full lg:content-center lg:gap-3 lg:[--d:min(calc((100cqh-5.5rem)/9),calc((100cqw-5rem)/10))]">
+        <div className="@container w-full select-none wide:min-h-0 wide:flex-1 wide:[container-type:size]">
+            <div className="mx-auto grid max-w-[calc(var(--d)*13+4rem)] grid-cols-2 gap-1.5 [--d:min(calc((100cqw-3rem)/10),3.5rem)] wide:h-full wide:content-center wide:gap-3 wide:[--d:min(calc((100cqh-5.5rem)/9),calc((100cqw-5rem)/10))]">
                 {BLOCKS.map((block) => {
                     const complete = block.every((num) => extractedSet.has(num));
                     return (
                         <div
                             key={block[0]}
-                            className={`grid grid-cols-5 justify-items-center gap-y-1 rounded-xl border p-1 transition-colors duration-700 lg:rounded-2xl lg:px-2 lg:py-1.5 ${
+                            className={`grid grid-cols-5 justify-items-center gap-y-1 rounded-xl border p-1 transition-colors duration-700 wide:rounded-2xl wide:px-2 wide:py-1.5 ${
                                 complete
                                     ? 'border-gold/70 bg-gold/10'
                                     : 'border-cream/10 bg-cream/[0.025]'

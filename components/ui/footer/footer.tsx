@@ -5,7 +5,7 @@ import { FooterPhrase } from './footer-phrase';
 export default function Footer() {
     const repoUrl = 'https://github.com/gerzin/tombola';
     return (
-        <footer className="border-t border-white/10 bg-black px-6 py-2 text-white print:hidden">
+        <footer className="border-t border-white/10 bg-black px-6 py-2 text-white print:hidden fullscreen:hidden">
             <div className="max-w-7xl mx-auto flex flex-col items-center lg:grid lg:grid-cols-[108px_1fr_108px] lg:gap-4">
                 <div className="w-full lg:col-start-2">
                     <FooterPhrase />
