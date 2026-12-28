@@ -16,3 +16,11 @@ export type Board = FixedLengthArray<TombolaNumber, 15>;
 export type Sheet = readonly [Board, Board, Board, Board, Board, Board];
 
 export type Cell = TombolaNumber | null;
+
+export enum Achievement {
+    Ambo = 0,
+    Terno = 1,
+    Quaterna = 2,
+    Cinquina = 3,
+    Tombola = 4,
+}
