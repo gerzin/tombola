@@ -8,6 +8,8 @@ const ACHIEVEMENT_ORDER = [
     Achievement.Tombola,
 ] as const;
 
+const MIN_DRAWS_FOR_PRIZE = [2, 3, 4, 5, 15] as const;
+
 class TombolaGame {
     private round = -1;
     private readonly numbers: TombolaNumber[] = Array.from(
@@ -18,7 +20,6 @@ class TombolaGame {
 
     extractNumber(): TombolaNumber | null {
         if (this.finished()) return null;
-
         const next = ++this.round;
         const pick = next + Math.floor(Math.random() * (this.numbers.length - next));
         [this.numbers[next], this.numbers[pick]] = [this.numbers[pick], this.numbers[next]];
@@ -26,10 +27,7 @@ class TombolaGame {
     }
 
     finished(): boolean {
-        return (
-            this.achievementNumbers.length === ACHIEVEMENT_ORDER.length ||
-            this.round + 1 === this.numbers.length
-        );
+        return this.round + 1 === this.numbers.length;
     }
 
     extractedNumbers(): TombolaNumber[] {
@@ -45,12 +43,25 @@ class TombolaGame {
     }
 
     setAchievement(): TombolaNumber {
-        if (this.nextAchievement() === null) throw new Error('Tombola has already been scored.');
-        if (this.round < 0) throw new Error('Draw a number before recording an achievement.');
+        const index = this.achievementNumbers.length;
+        if (index >= ACHIEVEMENT_ORDER.length) {
+            throw new Error('All achievements have already been scored.');
+        }
+
+        const drawCount = this.round + 1;
+        if (drawCount < MIN_DRAWS_FOR_PRIZE[index]) {
+            throw new Error('Not enough numbers have been drawn for this achievement.');
+        }
+
         const drawn = this.numbers[this.round];
+        if (this.achievementNumbers.includes(drawn)) {
+            throw new Error('This number has already received an achievement.');
+        }
+
         this.achievementNumbers.push(drawn);
         return drawn;
     }
+
     unsetAchievement(): TombolaNumber | null {
         return this.achievementNumbers.pop() ?? null;
     }
