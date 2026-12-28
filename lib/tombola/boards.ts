@@ -1,149 +1,130 @@
 // Board generation
-
 import type { Board, TombolaNumber, Sheet, Cell } from './types';
 import { shuffle } from '../utils/shuffle';
 
 const ROWS = 3;
 const COLS = 9;
 const NUM_PER_ROW = 5;
-const MAX_NUM_PER_COL = 3;
 const NUM_BOARDS_PER_SHEET = 6;
 const NUM_PER_BOARD = ROWS * NUM_PER_ROW;
+const RECENT_BOARD_LIMIT = 10_000;
 
-/**
- * Returns the column index for a given Tombola number.
- *
- * 1..9 -> 0, 10..19 -> 1, ..., 80..90 -> 8
- *
- * @param n The Tombola number.
- * @returns The column index (0-8).
- */
 const columnOf = (n: TombolaNumber): number => (n === 90 ? 8 : Math.floor(n / 10));
 
-/**
- * Given a column index, returns the array of numbers that belong to that column.
- *
- * @param col The column index (0-8).
- * @returns The array of numbers in the specified column.
- */
 function columnNumbers(col: number): TombolaNumber[] {
     const min = col === 0 ? 1 : col * 10;
     const max = col === COLS - 1 ? 90 : col * 10 + 9;
     return Array.from({ length: max - min + 1 }, (_, i) => min + i) as TombolaNumber[];
 }
 
-/**
- * Validates a Tombola board.
- *
- * A valid board must satisfy the following conditions:
- *  - 15 unique integers in the range 1..90
- *  - each row (5 elements) strictly ascending by column (no two in same column)
- *  - each column holds 1-3 numbers, ascending top to bottom
- *
- * @param board The Tombola board to validate.
- * @returns True if the board is valid, false otherwise.
- */
 export function validateBoard(board: Board): boolean {
     if (!Array.isArray(board) || board.length !== NUM_PER_BOARD) return false;
     if (board.some((n) => !Number.isInteger(n) || n < 1 || n > 90)) return false;
     if (new Set(board).size !== NUM_PER_BOARD) return false;
-
     const columns: TombolaNumber[][] = Array.from({ length: COLS }, () => []);
-
     for (let r = 0; r < ROWS; r++) {
         let prevCol = -1;
         for (let i = 0; i < NUM_PER_ROW; i++) {
             const n = board[r * NUM_PER_ROW + i];
             const col = columnOf(n);
-            if (col <= prevCol) return false; // unsorted or same column twice
+            if (col <= prevCol) return false;
             prevCol = col;
             columns[col].push(n);
         }
     }
-
-    return columns.every((nums) => {
-        if (nums.length < 1 || nums.length > MAX_NUM_PER_COL) return false;
-        return nums.every((n, i) => i === 0 || n > nums[i - 1]);
-    });
+    return columns.every(
+        (nums) =>
+            nums.length >= 1 &&
+            nums.length <= ROWS &&
+            nums.every((n, i) => i === 0 || n > nums[i - 1])
+    );
 }
 
-/**
- * Validates a Tombola sheet.
- *
- * A valid sheet must satisfy the following conditions:
- *  - Contains exactly NUM_BOARDS_PER_SHEET boards
- *  - Each board is valid
- *  - All 90 numbers appear exactly once across the sheet
- *
- * @param sheet The Tombola sheet to validate.
- * @returns True if the sheet is valid, false otherwise.
- */
 export function validateSheet(sheet: Sheet): boolean {
-    if (!Array.isArray(sheet) || sheet.length !== NUM_BOARDS_PER_SHEET) return false;
-    if (!sheet.every(validateBoard)) return false;
-    return new Set(sheet.flat()).size === 90;
+    return (
+        Array.isArray(sheet) &&
+        sheet.length === NUM_BOARDS_PER_SHEET &&
+        sheet.every(validateBoard) &&
+        new Set(sheet.flat()).size === 90
+    );
 }
 
-/**
- * Generates random column counts for a Tombola board.
- * Each column will have between 1 and MAX_NUM_PER_COL numbers.
- * The total number of numbers will be NUM_PER_BOARD.
- *
- * @returns An array of length COLS with the count of numbers in each column.
- */
-function randomColumnCounts(): number[] {
-    const counts = new Array<number>(COLS).fill(1);
-    for (let remaining = NUM_PER_BOARD - COLS; remaining > 0; remaining--) {
-        const open = counts.flatMap((n, i) => (n < MAX_NUM_PER_COL ? [i] : []));
-        counts[shuffle(open)[0]]++;
+// Each possible nonempty set of rows for one column, in ascending row order.
+const ROW_SUBSETS: readonly (readonly number[])[] = [
+    [0],
+    [1],
+    [2],
+    [0, 1],
+    [0, 2],
+    [1, 2],
+    [0, 1, 2],
+];
+const SUBSETS_BY_COUNT: readonly (readonly (readonly number[])[])[] = [
+    [],
+    ROW_SUBSETS.slice(0, 3),
+    ROW_SUBSETS.slice(3, 6),
+    ROW_SUBSETS.slice(6),
+];
+
+// Pick a weighted alternative without relying on undocumented shuffle behavior.
+function chooseWeighted<T>(options: readonly { value: T; weight: number }[]): T {
+    const total = options.reduce((sum, option) => sum + option.weight, 0);
+    if (total <= 0) throw new Error('no valid board layout');
+    let draw = Math.random() * total;
+    for (const option of options) {
+        draw -= option.weight;
+        if (draw < 0) return option.value;
     }
-    return counts;
+    return options[options.length - 1].value;
 }
 
-// Precomputed subsets of row indices for 1, 2, or 3 numbers in a column.
-const ROW_SUBSETS: Record<number, number[][]> = {
-    1: [[0], [1], [2]],
-    2: [
-        [0, 1],
-        [0, 2],
-        [1, 2],
-    ],
-    3: [[0, 1, 2]],
-};
-
-/**
- * Places numbers in columns according to the given counts.
- *
- * @param counts Array of length COLS with the count of numbers in each column.
- * @returns A 2D array where placement[col] contains the row indices for that column, or null if no valid placement exists.
- */
-function placeColumns(counts: readonly number[]): number[][] | null {
+// Counts completions from row loads. Memoized per sampling call.
+// This makes every valid 3×9 occupied-cell layout equally likely.
+function layoutSampler(counts?: readonly number[]): number[][] {
+    const memo = new Map<string, number>();
+    const subsets = (col: number): readonly (readonly number[])[] =>
+        counts ? SUBSETS_BY_COUNT[counts[col]] : ROW_SUBSETS;
+    const completions = (col: number, a: number, b: number, c: number): number => {
+        if (a > NUM_PER_ROW || b > NUM_PER_ROW || c > NUM_PER_ROW) return 0;
+        if (col === COLS)
+            return a === NUM_PER_ROW && b === NUM_PER_ROW && c === NUM_PER_ROW ? 1 : 0;
+        const key = `${col},${a},${b},${c}`;
+        const cached = memo.get(key);
+        if (cached !== undefined) return cached;
+        let total = 0;
+        for (const rows of subsets(col)) {
+            total += completions(
+                col + 1,
+                a + Number(rows.includes(0)),
+                b + Number(rows.includes(1)),
+                c + Number(rows.includes(2))
+            );
+        }
+        memo.set(key, total);
+        return total;
+    };
+    if (!completions(0, 0, 0, 0)) throw new Error('no row placement for column counts');
     const load = [0, 0, 0];
     const placement: number[][] = [];
-
-    // Depth-first search to place numbers in columns while respecting row limits.
-    const dfs = (col: number): boolean => {
-        if (col === COLS) return load.every((n) => n === NUM_PER_ROW);
-        for (const rows of shuffle(ROW_SUBSETS[counts[col]])) {
-            if (rows.some((r) => load[r] >= NUM_PER_ROW)) continue;
-            rows.forEach((r) => load[r]++);
-            placement[col] = rows;
-            if (dfs(col + 1)) return true;
-            rows.forEach((r) => load[r]--);
-        }
-        return false;
-    };
-
-    return dfs(0) ? placement : null;
+    for (let col = 0; col < COLS; col++) {
+        const options = subsets(col)
+            .map((rows) => ({
+                value: rows,
+                weight: completions(
+                    col + 1,
+                    load[0] + Number(rows.includes(0)),
+                    load[1] + Number(rows.includes(1)),
+                    load[2] + Number(rows.includes(2))
+                ),
+            }))
+            .filter((option) => option.weight > 0);
+        const rows = chooseWeighted(options);
+        placement.push([...rows]);
+        for (const row of rows) load[row]++;
+    }
+    return placement;
 }
 
-/**
- * Builds a board from the given picks and placement.
- *
- * @param picks Array of numbers picked for each column.
- * @param placement Array of row indices for each column.
- * @returns A flattened board.
- */
 function buildBoard(picks: TombolaNumber[][], placement: number[][]): Board {
     const rows: TombolaNumber[][] = [[], [], []];
     for (let c = 0; c < COLS; c++) {
@@ -152,31 +133,43 @@ function buildBoard(picks: TombolaNumber[][], placement: number[][]): Board {
     return rows.flat() as Board;
 }
 
-/**
- * Generates an infinite sequence of random boards.
- *
- * @returns A generator yielding boards.
- */
-export function* generateBoard(): Generator<Board, never, void> {
-    while (true) {
-        const counts = randomColumnCounts();
-        const placement = placeColumns(counts);
-        if (!placement) throw new Error(`no row placement for counts [${counts}]`);
+// Keep deduplication bounded: an infinite generator must not retain infinite history.
+function recentBoards() {
+    const keys = new Set<string>();
+    const queue: string[] = [];
+    return {
+        has(board: Board): boolean {
+            return keys.has(board.join(','));
+        },
+        add(board: Board): void {
+            const key = board.join(',');
+            if (keys.has(key)) return;
+            keys.add(key);
+            queue.push(key);
+            if (queue.length > RECENT_BOARD_LIMIT) keys.delete(queue.shift()!);
+        },
+    };
+}
 
-        const picks = counts.map((count, c) =>
-            shuffle(columnNumbers(c))
-                .slice(0, count)
+export function* generateBoard(): Generator<Board, never, void> {
+    const recent = recentBoards();
+    while (true) {
+        const placement = layoutSampler();
+        const picks = placement.map((rows, col) =>
+            shuffle(columnNumbers(col))
+                .slice(0, rows.length)
                 .sort((a, b) => a - b)
         );
-        yield buildBoard(picks, placement);
+        const board = buildBoard(picks, placement);
+        if (recent.has(board)) continue;
+        recent.add(board);
+        yield board;
     }
 }
 
-/**
- * Generates the counts for each board in a sheet.
- *
- * @returns A 2D array of counts for each board and column.
- */
+// Give each board 15 numbers, each column all its 9/10/11 numbers.
+// Randomized search remains cheap (54 cells), while layoutSampler removes
+// first-solution bias from placements within each board.
 function sheetCounts(): number[][] {
     const extraCol = Array.from(
         { length: COLS },
@@ -186,69 +179,59 @@ function sheetCounts(): number[][] {
     const counts = Array.from({ length: NUM_BOARDS_PER_SHEET }, () =>
         new Array<number>(COLS).fill(1)
     );
-
     const dfs = (cell: number): boolean => {
         if (cell === NUM_BOARDS_PER_SHEET * COLS) return true;
         const card = Math.floor(cell / COLS);
         const col = cell % COLS;
         const cellsLeftInRow = COLS - col - 1;
         const cardsLeftInCol = NUM_BOARDS_PER_SHEET - card - 1;
-
-        for (const e of shuffle([0, 1, 2])) {
-            if (e > extraCard[card] || e > extraCol[col]) continue;
-            const needCard = extraCard[card] - e;
-            const needCol = extraCol[col] - e;
-            if (needCard > 2 * cellsLeftInRow || needCol > 2 * cardsLeftInCol) continue;
-
-            extraCard[card] -= e;
-            extraCol[col] -= e;
-            counts[card][col] = 1 + e;
+        for (const extra of shuffle([0, 1, 2])) {
+            if (extra > extraCard[card] || extra > extraCol[col]) continue;
+            const cardNeed = extraCard[card] - extra;
+            const colNeed = extraCol[col] - extra;
+            if (cardNeed > 2 * cellsLeftInRow || colNeed > 2 * cardsLeftInCol) continue;
+            extraCard[card] -= extra;
+            extraCol[col] -= extra;
+            counts[card][col] = 1 + extra;
             if (dfs(cell + 1)) return true;
-            extraCard[card] += e;
-            extraCol[col] += e;
+            extraCard[card] += extra;
+            extraCol[col] += extra;
         }
         return false;
     };
-
-    if (!dfs(0)) throw new Error('unreachable: sheet counts always feasible');
+    if (!dfs(0)) throw new Error('no feasible sheet column counts');
     return counts;
 }
 
-/**
- * Generates an infinite sequence of sheets.
- *
- * @returns A generator yielding sheets.
- */
 export function* generateSheet(): Generator<Sheet, never, void> {
+    const recent = recentBoards();
     while (true) {
         const counts = sheetCounts();
-        const placements = counts.map((c) => {
-            const p = placeColumns(c);
-            if (!p) throw new Error(`no row placement for counts [${c}]`);
-            return p;
-        });
-
-        // picks[card][col]
+        const placements = counts.map((row) => layoutSampler(row));
         const picks: TombolaNumber[][][] = Array.from({ length: NUM_BOARDS_PER_SHEET }, () => []);
-        for (let c = 0; c < COLS; c++) {
-            const nums = shuffle(columnNumbers(c));
+        for (let col = 0; col < COLS; col++) {
+            const nums = shuffle(columnNumbers(col));
             let offset = 0;
             for (let card = 0; card < NUM_BOARDS_PER_SHEET; card++) {
-                const n = counts[card][c];
-                picks[card][c] = nums.slice(offset, offset + n).sort((a, b) => a - b);
-                offset += n;
+                const count = counts[card][col];
+                picks[card][col] = nums.slice(offset, offset + count).sort((a, b) => a - b);
+                offset += count;
             }
         }
-
-        yield picks.map((p, card) => buildBoard(p, placements[card]!)) as unknown as Sheet;
+        const sheet: Sheet = [
+            buildBoard(picks[0], placements[0]),
+            buildBoard(picks[1], placements[1]),
+            buildBoard(picks[2], placements[2]),
+            buildBoard(picks[3], placements[3]),
+            buildBoard(picks[4], placements[4]),
+            buildBoard(picks[5], placements[5]),
+        ];
+        if (sheet.some((board) => recent.has(board))) continue;
+        for (const board of sheet) recent.add(board);
+        yield sheet;
     }
 }
 
-/**
- *
- * @param board The board to convert to a grid.
- * @returns A 2D array representing the board as a grid with numbers placed in their respective columns and null for empty cells.
- */
 export function boardToGrid(board: Board): Cell[][] {
     const grid: Cell[][] = Array.from({ length: ROWS }, () => new Array<Cell>(COLS).fill(null));
     for (let r = 0; r < ROWS; r++) {

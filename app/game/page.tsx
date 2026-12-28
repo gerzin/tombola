@@ -158,7 +158,6 @@ export default function GamePage() {
 
     const handleToggleFullscreen = () => {
         fullscreen.toggle();
-        // So that Space, or a remote's OK button, draws right away instead of toggling back.
         extractButtonRef.current?.focus();
     };
 
